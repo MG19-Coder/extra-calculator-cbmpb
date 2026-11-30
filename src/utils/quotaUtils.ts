@@ -2,6 +2,7 @@ import type { AppState, Lancamento, MonthlyTotals } from "../types";
 import { getConflictSummaries, markConflicts } from "./conflictUtils";
 import { getCompetencia } from "./dateUtils";
 import { getHoraAulaSubtipo } from "./launchCompatibility";
+import { gerarPeriodosImplantaveis } from "./calendarDisplayUtils";
 
 function getServiceDate(item: Lancamento): string {
   return item.tipo === "HORA_AULA" ? item.dataHoraInicio : `${item.dataReferenciaServico}T00:00`;
@@ -20,6 +21,20 @@ function isInSelectedMonth(item: Lancamento, competencia: string): boolean {
 
 function isActivePessoa(item: Lancamento, activePessoaId: string): boolean {
   return !activePessoaId || item.pessoaId === activePessoaId;
+}
+
+function getMonthlyHours(item: Lancamento, competencia: string): { normal: number; major: number } {
+  if (item.tipo !== "MG_EXTRA") return { normal: item.horasNormais, major: item.horasMajoradas };
+
+  const periods = gerarPeriodosImplantaveis(item).filter((period) => getCompetencia(`${period.data}T00:00`) === competencia);
+  if (periods.length === 0) return { normal: 0, major: 0 };
+  if (periods.length === 2) return { normal: item.horasNormais, major: item.horasMajoradas };
+
+  const period = periods[0];
+  const isNormal = item.observacoes.includes(`${period.data}: normal`);
+  const isMajor = item.observacoes.includes(`${period.data}: majorado`);
+  const normal = isNormal ? period.horas : isMajor ? 0 : Math.min(period.horas, item.horasNormais);
+  return { normal, major: period.horas - normal };
 }
 
 export function calculateHelpCostQuota(horasAjudaCustoLancadas: number, limiteMensalAjudaCusto: number): { horasExcedentes: number; horasImplantaveis: number } {
@@ -80,7 +95,12 @@ function calculatePayableHelpCost(items: Lancamento[], limit: number): {
 
 export function calculateMonthlyTotals(state: AppState): MonthlyTotals {
   const marked = markConflicts(state.lancamentos, state.feriados);
-  const monthItems = marked.filter((item) => isInSelectedMonth(item, state.selectedMonth) && isActivePessoa(item, state.activePessoaId));
+  const monthItems = marked.filter((item) => (
+    item.status !== "CANCELADO"
+    && isActivePessoa(item, state.activePessoaId)
+    && (isInSelectedMonth(item, state.selectedMonth)
+      || (item.tipo === "MG_EXTRA" && getMonthlyHours(item, state.selectedMonth).normal + getMonthlyHours(item, state.selectedMonth).major > 0))
+  ));
   const previousPendencies = marked.filter((item) => (
     item.tipo === "PENDENCIA_ANTERIOR"
     && item.status !== "CANCELADO"
@@ -91,13 +111,15 @@ export function calculateMonthlyTotals(state: AppState): MonthlyTotals {
   const helpCostItems = monthItems.filter((item) => ["MG_ORDINARIO", "MG_EXTRA", "EXTRA_ADMINISTRATIVO", "EXTRA_B5"].includes(item.tipo));
   const classItems = monthItems.filter((item) => item.tipo === "HORA_AULA");
 
-  const horasNormais = helpCostItems.reduce((sum, item) => sum + item.horasNormais, 0);
-  const horasMajoradas = helpCostItems.reduce((sum, item) => sum + item.horasMajoradas, 0);
+  const monthlyHours = helpCostItems.map((item) => getMonthlyHours(item, state.selectedMonth));
+  const horasNormais = monthlyHours.reduce((sum, hours) => sum + hours.normal, 0);
+  const horasMajoradas = monthlyHours.reduce((sum, hours) => sum + hours.major, 0);
   const horasTotal = horasNormais + horasMajoradas;
   const quota = calculateHelpCostQuota(horasTotal, state.valores.limiteMensalAjudaCusto);
-  const valorNormal = Number(helpCostItems.reduce((sum, item) => sum + item.horasNormais * (item.valorHoraNormalUsado ?? item.valorHoraNormal), 0).toFixed(2));
-  const valorMajorado = Number(helpCostItems.reduce((sum, item) => sum + item.horasMajoradas * (item.valorHoraMajoradaUsado ?? item.valorHoraMajorada), 0).toFixed(2));
-  const payableHelpCost = calculatePayableHelpCost(helpCostItems, state.valores.limiteMensalAjudaCusto);
+  const valorNormal = Number(helpCostItems.reduce((sum, item, index) => sum + monthlyHours[index].normal * (item.valorHoraNormalUsado ?? item.valorHoraNormal), 0).toFixed(2));
+  const valorMajorado = Number(helpCostItems.reduce((sum, item, index) => sum + monthlyHours[index].major * (item.valorHoraMajoradaUsado ?? item.valorHoraMajorada), 0).toFixed(2));
+  const monthlyHelpCostItems = helpCostItems.map((item, index) => ({ ...item, horasNormais: monthlyHours[index].normal, horasMajoradas: monthlyHours[index].major }));
+  const payableHelpCost = calculatePayableHelpCost(monthlyHelpCostItems, state.valores.limiteMensalAjudaCusto);
 
   const classBy = (subtipo: "CFSD" | "CFS" | "CFO") => classItems.filter((item) => getHoraAulaSubtipo(item) === subtipo);
   const sumClass = (subtipo: "CFSD" | "CFS" | "CFO") => {

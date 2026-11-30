@@ -102,6 +102,20 @@ export function gerarPeriodosImplantaveis(item: Lancamento): PeriodoCalendario[]
     ];
   }
 
+  if (["EXTRA_ADMINISTRATIVO", "EXTRA_B5"].includes(item.tipo)) {
+    return [{
+      id: `${item.id}:extra-parcial`,
+      lancamento: item,
+      data: serviceDate,
+      titulo: item.titulo,
+      horas: item.horasPagaveis,
+      exibirHoras: true,
+      horarioInicio: item.dataHoraInicio.slice(11, 16),
+      horarioFim: item.dataHoraFim.slice(11, 16),
+      observacao: item.observacoes,
+    }];
+  }
+
   if (item.tipo === "HORA_AULA") {
     return [
       {

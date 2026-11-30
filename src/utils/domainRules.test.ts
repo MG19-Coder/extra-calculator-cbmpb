@@ -104,6 +104,16 @@ describe("regras de servico, cotas e conflitos", () => {
     expect(launch.horasPagaveis).toBe(24);
   });
 
+  it("divide MG Extra em 12h por competencia na virada do mes", () => {
+    const launch = createMgExtra("2026-12-01", valuesFor("2º SGT"), DEFAULT_FERIADOS, "MG Extra", { pessoa: cristian });
+    const november = calculateMonthlyTotals(stateOf({ selectedMonth: "2026-11", lancamentos: [launch] }));
+    const december = calculateMonthlyTotals(stateOf({ selectedMonth: "2026-12", lancamentos: [launch] }));
+
+    expect(november.ajudaCusto.horasTotal).toBe(12);
+    expect(december.ajudaCusto.horasTotal).toBe(12);
+    expect(november.ajudaCusto.valorTotal + december.ajudaCusto.valorTotal).toBe(launch.valorTotal);
+  });
+
   it("mantem sexta, sabado, domingo e feriado como majorado", () => {
     const feriado = createMgExtra("2026-06-04", valuesFor("2º SGT"), DEFAULT_FERIADOS, "Corpus Christi", { pessoa: cristian });
     const sexta = createMgOrdinario("2026-06-06", valuesFor("2º SGT"), DEFAULT_FERIADOS, "Sexta", { pessoa: cristian });

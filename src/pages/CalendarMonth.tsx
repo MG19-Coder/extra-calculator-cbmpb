@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ConflictSummary, FeriadoEstadual, FreeTimeSuggestion, Lancamento, Pessoa } from "../types";
 import { formatCurrency, formatDate, formatDateTime, listMonthCalendarCells, listMonthDays, parseLocalDate, toDateInput, toDateTimeInput } from "../utils/dateUtils";
@@ -169,11 +169,21 @@ function buildUpdatedLaunch(item: Lancamento, date: string, classHours: number, 
   } else if (item.tipo === "MG_EXTRA") {
     updated = createMgExtra(date, valoresUsados, feriados, item.titulo, { pessoa });
   } else if (item.tipo === "EXTRA_ADMINISTRATIVO" || item.tipo === "EXTRA_B5") {
+    const hours = item.horasNormais + item.horasMajoradas;
+    const startTime = item.dataHoraInicio.slice(11, 16);
+    const inicio = `${date}T${startTime}`;
+    const fimDate = parseLocalDate(inicio);
+    fimDate.setMinutes(fimDate.getMinutes() + Math.round(hours * 60));
     updated = createExtraB5({
       serviceDate: date,
       valores: valoresUsados,
       feriados,
       pessoa,
+      inicio,
+      fim: toDateTimeInput(fimDate),
+      horasNormais: item.horasNormais,
+      horasMajoradas: item.horasMajoradas,
+      horasPagaveis: item.horasPagaveis,
     });
   } else {
     const times = classTimes(date, classHours);
@@ -208,6 +218,7 @@ export function CalendarMonth({
   activePessoaId,
   onUpdate,
   onAdd,
+  onRemove,
   activePessoa,
 }: {
   competencia: string;
@@ -217,6 +228,7 @@ export function CalendarMonth({
   activePessoaId: string;
   onUpdate: (item: Lancamento) => void;
   onAdd: (items: Lancamento[]) => void;
+  onRemove: (id: string) => void;
   activePessoa: Pessoa;
 }) {
   const days = listMonthDays(competencia);
@@ -287,6 +299,16 @@ export function CalendarMonth({
     const itemToSave = editing.tipo === "HORA_AULA" ? { ...editing, subtipoHoraAula: editSubtipo, curso: editSubtipo } : editing;
     onUpdate(buildUpdatedLaunch(itemToSave, editDate, editClassHours, valores, feriados));
     setEditing(null);
+  }
+
+  function deleteEditing() {
+    if (!editing || !window.confirm(`Excluir "${editing.titulo}" do calendario?`)) return;
+    onRemove(editing.id);
+    setEditing(null);
+  }
+
+  function deleteCalendarItem(item: Lancamento) {
+    if (window.confirm(`Excluir "${item.titulo}" do calendario?`)) onRemove(item.id);
   }
 
   function startEditing(item: Lancamento) {
@@ -514,6 +536,7 @@ export function CalendarMonth({
             <div className="mt-4 flex flex-wrap gap-2">
               <button className={primaryButton} type="button" onClick={saveEditing}>Salvar alteracao</button>
               <button className={secondaryButton} type="button" onClick={() => setEditing(null)}>Cancelar</button>
+              <button className="inline-flex items-center gap-2 rounded-md border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50" type="button" onClick={deleteEditing}><Trash2 size={16} /> Excluir</button>
             </div>
           </div>
         )}
@@ -612,6 +635,7 @@ export function CalendarMonth({
                     return (
                     <div key={period.id} className="grid gap-1 rounded-md bg-white p-2 ring-1 ring-slate-200">
                       {renderLaunchButton(period, true)}
+                      <button className="inline-flex w-fit items-center gap-1 text-xs font-semibold text-red-700 hover:text-red-900" type="button" onClick={() => deleteCalendarItem(item)} aria-label={`Excluir ${item.titulo}`}><Trash2 size={14} /> Excluir</button>
                       {period.observacao && <p className="text-xs text-slate-600">{period.observacao}</p>}
                       {item.possuiConflito && item.detalhesConflito?.[0] && (
                         <p className="text-xs font-semibold text-red-700">Conflito: {item.detalhesConflito[0].inicioConflito.slice(11, 16)} as {item.detalhesConflito[0].fimConflito.slice(11, 16)}</p>
