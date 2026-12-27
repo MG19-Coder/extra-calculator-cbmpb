@@ -87,15 +87,15 @@ describe("regras de servico, cotas e conflitos", () => {
     expect(launch.horasPagaveis).toBe(12);
   });
 
-  it("conta prontidao do primeiro dia do mes seguinte no mes do sobreaviso", () => {
+  it("mantem as 12h de MG Ordinario na competencia da data de servico", () => {
     const launch = createMgOrdinario("2026-07-01", valuesFor("2Âº SGT"), DEFAULT_FERIADOS, "MG", { pessoa: cristian });
     const juneTotals = calculateMonthlyTotals(stateOf({ selectedMonth: "2026-06", lancamentos: [launch] }));
     const julyTotals = calculateMonthlyTotals(stateOf({ selectedMonth: "2026-07", lancamentos: [launch] }));
 
     expect(launch.dataHoraInicio).toBe("2026-06-30T18:00");
-    expect(launch.competenciaImplantacao).toBe("2026-06");
-    expect(juneTotals.ajudaCusto.horasTotal).toBe(12);
-    expect(julyTotals.ajudaCusto.horasTotal).toBe(0);
+    expect(launch.competenciaImplantacao).toBe("2026-07");
+    expect(juneTotals.ajudaCusto.horasTotal).toBe(0);
+    expect(julyTotals.ajudaCusto.horasTotal).toBe(12);
   });
 
   it("MG Extra gera 24h pagaveis", () => {

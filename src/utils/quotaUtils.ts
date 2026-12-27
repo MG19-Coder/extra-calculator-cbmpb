@@ -8,9 +8,6 @@ function getServiceDate(item: Lancamento): string {
 }
 
 function getPayableMonthDate(item: Lancamento): string {
-  if (item.tipo === "MG_ORDINARIO") {
-    return item.dataHoraInicio;
-  }
   return getServiceDate(item);
 }
 
