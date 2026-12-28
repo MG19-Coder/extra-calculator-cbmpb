@@ -48,7 +48,7 @@ export function Dashboard({ state, totals, onSavePaycheck }: { state: AppState; 
   const pendingImplantation = domarHours === undefined
     ? undefined
     : Math.max(0, totals.ajudaCusto.horasImplantaveis - domarHours);
-  const hourDifference = domarHours === undefined ? undefined : totals.ajudaCusto.horasImplantaveis - domarHours;
+  const hoursUntilQuota = Math.max(0, state.valores.limiteMensalAjudaCusto - totals.ajudaCusto.horasImplantaveis);
   const ajudaCustoItems = state.lancamentos.filter((item) => {
     if (item.status === "CANCELADO" || (state.activePessoaId && item.pessoaId !== state.activePessoaId)) return false;
     if (!(["MG_ORDINARIO", "MG_EXTRA", "EXTRA_ADMINISTRATIVO", "EXTRA_B5"] as string[]).includes(item.tipo)) return false;
@@ -125,10 +125,10 @@ export function Dashboard({ state, totals, onSavePaycheck }: { state: AppState; 
           }}>Salvar horas do DOMAR</button>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Stat label="Calculadora: implantáveis" value={`${totals.ajudaCusto.horasImplantaveis}h`} />
+          <Stat label="Calculadora" value={`${totals.ajudaCusto.horasImplantaveis}h`} />
           <Stat label="DOMAR: implantadas" value={domarHours === undefined ? "Não informado" : `${domarHours}h`} />
-          <Stat label="Diferença calculadora − DOMAR" value={hourDifference === undefined ? "Informe as horas" : `${hourDifference > 0 ? "+" : ""}${hourDifference}h`} tone={hourDifference ? "warn" : "good"} />
           <Stat label="Ainda faltam implantar" value={pendingImplantation === undefined ? "Informe as horas" : `${pendingImplantation}h`} tone={pendingImplantation ? "warn" : "good"} />
+          <Stat label={`Faltam para completar ${state.valores.limiteMensalAjudaCusto}h`} value={`${hoursUntilQuota}h`} tone={hoursUntilQuota ? "neutral" : "good"} />
         </div>
       </Section>
 
