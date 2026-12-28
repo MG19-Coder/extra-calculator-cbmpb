@@ -51,7 +51,7 @@ function AppContent() {
 
   const content = {
     pessoas: <People state={state} onSave={store.upsertPessoa} onRemove={store.removePessoa} onSelect={store.setActivePessoa} />,
-    dashboard: <Dashboard state={state} totals={totals} />,
+    dashboard: <Dashboard state={state} totals={totals} onSavePaycheck={store.upsertPaycheck} />,
     lancamentos: <LaunchList items={monthItems} onRemove={store.removeLaunch} />,
     novo: <NewLaunch state={state} onAdd={store.addLaunches} />,
     escala: <ScaleGenerator state={state} onAdd={store.addLaunches} />,

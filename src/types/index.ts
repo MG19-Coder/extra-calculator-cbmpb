@@ -137,6 +137,7 @@ export interface Lancamento {
 export interface Contracheque {
   competencia: string;
   ajudaCustoOperacional: number;
+  horasDomarImplantadas?: number;
   horasNormaisImplantadas?: number;
   horasMajoradasImplantadas?: number;
   magisterioCFSD: number;

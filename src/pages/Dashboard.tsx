@@ -1,7 +1,8 @@
+import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, DollarSign } from "lucide-react";
-import type { AppState, MonthlyTotals } from "../types";
+import type { AppState, Contracheque, MonthlyTotals } from "../types";
 import { formatCurrency } from "../utils/dateUtils";
-import { Section, Stat } from "../components/ui";
+import { Field, inputClass, primaryButton, Section, Stat } from "../components/ui";
 import { getCompetencia } from "../utils/dateUtils";
 
 type OriginTotals = { normal: number; major: number; value: number };
@@ -33,7 +34,18 @@ function ValueLine({ label, hours, value, tone }: { label: string; hours: number
   );
 }
 
-export function Dashboard({ state, totals }: { state: AppState; totals: MonthlyTotals }) {
+export function Dashboard({ state, totals, onSavePaycheck }: { state: AppState; totals: MonthlyTotals; onSavePaycheck: (item: Contracheque) => void }) {
+  const savedPaycheck = state.contracheques.find((item) => item.competencia === state.selectedMonth);
+  const domarHours = savedPaycheck?.horasDomarImplantadas;
+  const [domarHoursDraft, setDomarHoursDraft] = useState(domarHours === undefined ? "" : String(domarHours));
+  useEffect(() => {
+    setDomarHoursDraft(domarHours === undefined ? "" : String(domarHours));
+  }, [state.selectedMonth, domarHours]);
+
+  const pendingImplantation = domarHours === undefined
+    ? undefined
+    : Math.max(0, totals.ajudaCusto.horasImplantaveis - domarHours);
+  const hourDifference = domarHours === undefined ? undefined : totals.ajudaCusto.horasImplantaveis - domarHours;
   const ajudaCustoItems = state.lancamentos.filter((item) => {
     if (item.status === "CANCELADO" || (state.activePessoaId && item.pessoaId !== state.activePessoaId)) return false;
     if (!(["MG_ORDINARIO", "MG_EXTRA", "EXTRA_ADMINISTRATIVO", "EXTRA_B5"] as string[]).includes(item.tipo)) return false;
@@ -88,6 +100,36 @@ export function Dashboard({ state, totals }: { state: AppState; totals: MonthlyT
           )}
         </Section>
       </div>
+
+      <Section title="Conferência com DOMAR">
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+          <Field label="Total de horas implantadas no DOMAR neste mês">
+            <input className={inputClass} type="number" min="0" step="0.5" value={domarHoursDraft} onChange={(event) => setDomarHoursDraft(event.target.value)} placeholder="Ex.: 252" />
+          </Field>
+          <button className={primaryButton} type="button" disabled={domarHoursDraft.trim() === "" || !Number.isFinite(Number(domarHoursDraft))} onClick={() => {
+            const hours = Number(domarHoursDraft);
+            if (!Number.isFinite(hours) || hours < 0) return;
+            onSavePaycheck({
+              competencia: state.selectedMonth,
+              ajudaCustoOperacional: savedPaycheck?.ajudaCustoOperacional ?? 0,
+              horasDomarImplantadas: hours,
+              horasNormaisImplantadas: savedPaycheck?.horasNormaisImplantadas ?? 0,
+              horasMajoradasImplantadas: savedPaycheck?.horasMajoradasImplantadas ?? 0,
+              magisterioCFSD: savedPaycheck?.magisterioCFSD ?? 0,
+              magisterioCFS: savedPaycheck?.magisterioCFS ?? 0,
+              magisterioCFO: savedPaycheck?.magisterioCFO ?? 0,
+              outrosValores: savedPaycheck?.outrosValores ?? 0,
+              observacoes: savedPaycheck?.observacoes ?? "",
+            });
+          }}>Salvar horas do DOMAR</button>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Stat label="Calculadora: implantáveis" value={`${totals.ajudaCusto.horasImplantaveis}h`} />
+          <Stat label="DOMAR: implantadas" value={domarHours === undefined ? "Não informado" : `${domarHours}h`} />
+          <Stat label="Diferença calculadora − DOMAR" value={hourDifference === undefined ? "Informe as horas" : `${hourDifference > 0 ? "+" : ""}${hourDifference}h`} tone={hourDifference ? "warn" : "good"} />
+          <Stat label="Ainda faltam implantar" value={pendingImplantation === undefined ? "Informe as horas" : `${pendingImplantation}h`} tone={pendingImplantation ? "warn" : "good"} />
+        </div>
+      </Section>
 
       <Section title="Ajuda de custo por origem">
         <div className="grid gap-4 md:grid-cols-2">
