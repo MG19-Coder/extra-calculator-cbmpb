@@ -3,17 +3,20 @@ import { AlertTriangle, CheckCircle2, Clock, DollarSign } from "lucide-react";
 import type { AppState, Contracheque, MonthlyTotals } from "../types";
 import { formatCurrency } from "../utils/dateUtils";
 import { Field, inputClass, primaryButton, Section, Stat } from "../components/ui";
-import { getCompetencia } from "../utils/dateUtils";
+import { getMonthlyHours } from "../utils/quotaUtils";
 
 type OriginTotals = { normal: number; major: number; value: number };
 
-function sumOrigin(items: AppState["lancamentos"]): OriginTotals {
-  return items.reduce((sum, item) => ({
-    normal: sum.normal + item.horasNormais,
-    major: sum.major + item.horasMajoradas,
-    value: sum.value + item.horasNormais * (item.valorHoraNormalUsado ?? item.valorHoraNormal)
-      + item.horasMajoradas * (item.valorHoraMajoradaUsado ?? item.valorHoraMajorada),
-  }), { normal: 0, major: 0, value: 0 });
+function sumOrigin(items: AppState["lancamentos"], competencia: string): OriginTotals {
+  return items.reduce((sum, item) => {
+    const hours = getMonthlyHours(item, competencia);
+    return {
+      normal: sum.normal + hours.normal,
+      major: sum.major + hours.major,
+      value: sum.value + hours.normal * (item.valorHoraNormalUsado ?? item.valorHoraNormal)
+        + hours.major * (item.valorHoraMajoradaUsado ?? item.valorHoraMajorada),
+    };
+  }, { normal: 0, major: 0, value: 0 });
 }
 
 function ValueLine({ label, hours, value, tone }: { label: string; hours: number; value: number; tone: "normal" | "majorado" | "total" }) {
@@ -49,13 +52,11 @@ export function Dashboard({ state, totals, onSavePaycheck }: { state: AppState; 
   const ajudaCustoItems = state.lancamentos.filter((item) => {
     if (item.status === "CANCELADO" || (state.activePessoaId && item.pessoaId !== state.activePessoaId)) return false;
     if (!(["MG_ORDINARIO", "MG_EXTRA", "EXTRA_ADMINISTRATIVO", "EXTRA_B5"] as string[]).includes(item.tipo)) return false;
-    const competenciaPagavel = item.tipo === "MG_ORDINARIO"
-      ? getCompetencia(item.dataHoraInicio)
-      : getCompetencia(`${item.dataReferenciaServico}T00:00`);
-    return competenciaPagavel === state.selectedMonth;
+    const hours = getMonthlyHours(item, state.selectedMonth);
+    return hours.normal + hours.major > 0;
   });
-  const ordinario = sumOrigin(ajudaCustoItems.filter((item) => item.tipo === "MG_ORDINARIO"));
-  const extras = sumOrigin(ajudaCustoItems.filter((item) => item.tipo !== "MG_ORDINARIO"));
+  const ordinario = sumOrigin(ajudaCustoItems.filter((item) => item.tipo === "MG_ORDINARIO"), state.selectedMonth);
+  const extras = sumOrigin(ajudaCustoItems.filter((item) => item.tipo !== "MG_ORDINARIO"), state.selectedMonth);
 
   return (
     <div className="grid gap-4">

@@ -21,7 +21,7 @@ function isActivePessoa(item: Lancamento, activePessoaId: string): boolean {
   return !activePessoaId || item.pessoaId === activePessoaId;
 }
 
-function getMonthlyHours(item: Lancamento, competencia: string): { normal: number; major: number } {
+export function getMonthlyHours(item: Lancamento, competencia: string): { normal: number; major: number } {
   if (item.tipo !== "MG_EXTRA") return { normal: item.horasNormais, major: item.horasMajoradas };
   const periods = gerarPeriodosImplantaveis(item).filter((period) => getCompetencia(`${period.data}T00:00`) === competencia);
   if (periods.length === 0) return { normal: 0, major: 0 };
