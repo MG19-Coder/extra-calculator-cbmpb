@@ -8,7 +8,7 @@ import { listMonthCalendarCells } from "./dateUtils";
 import { gerarPeriodosImplantaveis } from "./calendarDisplayUtils";
 import { createExtraB5, createHoraAula, createMgExtra, createMgOrdinario, createPendenciaAnterior } from "./launchFactory";
 import { payTableToValues } from "./payTableUtils";
-import { calculateMonthlyTotals } from "./quotaUtils";
+import { calculateMonthlyTotals, getMonthlyHours } from "./quotaUtils";
 import { generateWhatsAppReport } from "./reportUtils";
 
 const cristian: Pessoa = {
@@ -85,6 +85,14 @@ describe("regras de servico, cotas e conflitos", () => {
     const launch = createMgOrdinario("2026-06-29", valuesFor("2º SGT"), DEFAULT_FERIADOS, "MG", { pessoa: cristian });
     expect(launch.horasReais).toBe(24);
     expect(launch.horasPagaveis).toBe(12);
+  });
+
+  it("atribui as 12h ordinarias apenas ao mes do sobreaviso", () => {
+    const launch = createMgOrdinario("2026-06-29", valuesFor("2º SGT"), DEFAULT_FERIADOS, "MG", { pessoa: cristian });
+
+    expect(getMonthlyHours(launch, "2026-06")).toEqual({ normal: launch.horasNormais, major: launch.horasMajoradas });
+    expect(getMonthlyHours(launch, "2026-07")).toEqual({ normal: 0, major: 0 });
+    expect(launch.horasNormais + launch.horasMajoradas).toBe(12);
   });
 
   it("conta prontidao no mes do sobreaviso", () => {

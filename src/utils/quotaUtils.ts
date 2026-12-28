@@ -22,7 +22,10 @@ function isActivePessoa(item: Lancamento, activePessoaId: string): boolean {
 }
 
 export function getMonthlyHours(item: Lancamento, competencia: string): { normal: number; major: number } {
-  if (item.tipo !== "MG_EXTRA") return { normal: item.horasNormais, major: item.horasMajoradas };
+  if (item.tipo !== "MG_EXTRA") {
+    if (!isInSelectedMonth(item, competencia)) return { normal: 0, major: 0 };
+    return { normal: item.horasNormais, major: item.horasMajoradas };
+  }
   const periods = gerarPeriodosImplantaveis(item).filter((period) => getCompetencia(`${period.data}T00:00`) === competencia);
   if (periods.length === 0) return { normal: 0, major: 0 };
   if (periods.length === 2) return { normal: item.horasNormais, major: item.horasMajoradas };
