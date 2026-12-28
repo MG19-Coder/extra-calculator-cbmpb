@@ -2,12 +2,14 @@ import type { AppState, Lancamento, MonthlyTotals } from "../types";
 import { getConflictSummaries, markConflicts } from "./conflictUtils";
 import { getCompetencia } from "./dateUtils";
 import { getHoraAulaSubtipo } from "./launchCompatibility";
+import { gerarPeriodosImplantaveis } from "./calendarDisplayUtils";
 
 function getServiceDate(item: Lancamento): string {
   return item.tipo === "HORA_AULA" ? item.dataHoraInicio : `${item.dataReferenciaServico}T00:00`;
 }
 
 function getPayableMonthDate(item: Lancamento): string {
+  if (item.tipo === "MG_ORDINARIO") return item.dataHoraInicio;
   return getServiceDate(item);
 }
 
@@ -17,6 +19,18 @@ function isInSelectedMonth(item: Lancamento, competencia: string): boolean {
 
 function isActivePessoa(item: Lancamento, activePessoaId: string): boolean {
   return !activePessoaId || item.pessoaId === activePessoaId;
+}
+
+function getMonthlyHours(item: Lancamento, competencia: string): { normal: number; major: number } {
+  if (item.tipo !== "MG_EXTRA") return { normal: item.horasNormais, major: item.horasMajoradas };
+  const periods = gerarPeriodosImplantaveis(item).filter((period) => getCompetencia(`${period.data}T00:00`) === competencia);
+  if (periods.length === 0) return { normal: 0, major: 0 };
+  if (periods.length === 2) return { normal: item.horasNormais, major: item.horasMajoradas };
+  const period = periods[0];
+  const normalDay = item.observacoes.includes(`${period.data}: normal`);
+  const majorDay = item.observacoes.includes(`${period.data}: majorado`);
+  const normal = normalDay ? period.horas : majorDay ? 0 : Math.min(period.horas, item.horasNormais);
+  return { normal, major: period.horas - normal };
 }
 
 export function calculateHelpCostQuota(horasAjudaCustoLancadas: number, limiteMensalAjudaCusto: number): { horasExcedentes: number; horasImplantaveis: number } {
@@ -80,7 +94,8 @@ export function calculateMonthlyTotals(state: AppState): MonthlyTotals {
   const monthItems = marked.filter((item) => (
     item.status !== "CANCELADO"
     && isActivePessoa(item, state.activePessoaId)
-    && isInSelectedMonth(item, state.selectedMonth)
+    && (isInSelectedMonth(item, state.selectedMonth)
+      || (item.tipo === "MG_EXTRA" && getMonthlyHours(item, state.selectedMonth).normal + getMonthlyHours(item, state.selectedMonth).major > 0))
   ));
   const previousPendencies = marked.filter((item) => (
     item.tipo === "PENDENCIA_ANTERIOR"
@@ -92,7 +107,7 @@ export function calculateMonthlyTotals(state: AppState): MonthlyTotals {
   const helpCostItems = monthItems.filter((item) => ["MG_ORDINARIO", "MG_EXTRA", "EXTRA_ADMINISTRATIVO", "EXTRA_B5"].includes(item.tipo));
   const classItems = monthItems.filter((item) => item.tipo === "HORA_AULA");
 
-  const monthlyHours = helpCostItems.map((item) => ({ normal: item.horasNormais, major: item.horasMajoradas }));
+  const monthlyHours = helpCostItems.map((item) => getMonthlyHours(item, state.selectedMonth));
   const horasNormais = monthlyHours.reduce((sum, hours) => sum + hours.normal, 0);
   const horasMajoradas = monthlyHours.reduce((sum, hours) => sum + hours.major, 0);
   const horasTotal = horasNormais + horasMajoradas;

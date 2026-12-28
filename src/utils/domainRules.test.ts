@@ -87,15 +87,15 @@ describe("regras de servico, cotas e conflitos", () => {
     expect(launch.horasPagaveis).toBe(12);
   });
 
-  it("mantem as 12h de MG Ordinario na competencia da data de servico", () => {
+  it("conta prontidao no mes do sobreaviso", () => {
     const launch = createMgOrdinario("2026-07-01", valuesFor("2Âº SGT"), DEFAULT_FERIADOS, "MG", { pessoa: cristian });
     const juneTotals = calculateMonthlyTotals(stateOf({ selectedMonth: "2026-06", lancamentos: [launch] }));
     const julyTotals = calculateMonthlyTotals(stateOf({ selectedMonth: "2026-07", lancamentos: [launch] }));
 
     expect(launch.dataHoraInicio).toBe("2026-06-30T18:00");
-    expect(launch.competenciaImplantacao).toBe("2026-07");
-    expect(juneTotals.ajudaCusto.horasTotal).toBe(0);
-    expect(julyTotals.ajudaCusto.horasTotal).toBe(12);
+    expect(launch.competenciaImplantacao).toBe("2026-06");
+    expect(juneTotals.ajudaCusto.horasTotal).toBe(12);
+    expect(julyTotals.ajudaCusto.horasTotal).toBe(0);
   });
 
   it("MG Extra gera 24h pagaveis", () => {
@@ -104,15 +104,14 @@ describe("regras de servico, cotas e conflitos", () => {
     expect(launch.horasPagaveis).toBe(24);
   });
 
-  it("mantem as 24h de MG Extra na competencia da data de servico", () => {
+  it("divide MG Extra em 12h por competencia na virada do mes", () => {
     const launch = createMgExtra("2026-12-01", valuesFor("2º SGT"), DEFAULT_FERIADOS, "MG Extra", { pessoa: cristian });
     const november = calculateMonthlyTotals(stateOf({ selectedMonth: "2026-11", lancamentos: [launch] }));
     const december = calculateMonthlyTotals(stateOf({ selectedMonth: "2026-12", lancamentos: [launch] }));
 
-    expect(november.ajudaCusto.horasTotal).toBe(0);
-    expect(december.ajudaCusto.horasTotal).toBe(24);
-    expect(november.ajudaCusto.valorTotal).toBe(0);
-    expect(december.ajudaCusto.valorTotal).toBe(launch.valorTotal);
+    expect(november.ajudaCusto.horasTotal).toBe(12);
+    expect(december.ajudaCusto.horasTotal).toBe(12);
+    expect(november.ajudaCusto.valorTotal + december.ajudaCusto.valorTotal).toBe(launch.valorTotal);
   });
 
   it("mantem sexta, sabado, domingo e feriado como majorado", () => {

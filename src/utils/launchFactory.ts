@@ -31,7 +31,7 @@ export function createMgOrdinario(serviceDate: string, valores: ValoresConfig, f
   const serviceDay = parseLocalDate(serviceDate);
   const inicio = toDateTimeInput(parseLocalDate(toDateInput(addDays(serviceDay, -1)), 18));
   const fim = toDateTimeInput(parseLocalDate(serviceDate, 18));
-  const competenciaServico = getCompetencia(`${serviceDate}T00:00`);
+  const competenciaSobreaviso = getCompetencia(inicio);
   const blocks = generateHelpCostBlocks(serviceDate, "MG_ORDINARIO", feriados);
   const classified = calculateClassifiedHours(blocks);
   const valorTotal = calculateHelpCostValue(classified.horasNormais, classified.horasMajoradas, valores);
@@ -58,8 +58,8 @@ export function createMgOrdinario(serviceDate: string, valores: ValoresConfig, f
     valorHoraMajoradaUsado: valores.extraMajoradoHora,
     valorHoraAulaUsado: 0,
     valorTotal,
-    competenciaServico,
-    competenciaImplantacao: competenciaServico,
+    competenciaServico: competenciaSobreaviso,
+    competenciaImplantacao: competenciaSobreaviso,
     status: baseStatus(),
     observacoes: blocks.map((block) => `${block.dataReferencia}: ${block.classificacao.toLowerCase()} (${block.motivo})`).join("; "),
     origemPendencia: "",
