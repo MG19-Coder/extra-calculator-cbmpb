@@ -7,46 +7,31 @@ const hours = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 
 export function ExtraValueCalculator({ payTables }: { payTables: PayTable[] }) {
   const [targetText, setTargetText] = useState("2000");
+  const [selectedGrade, setSelectedGrade] = useState(payTables[0]?.graduacao ?? "");
   const target = Math.max(0, Number(targetText.replace(",", ".")) || 0);
+  const selectedPayTable = payTables.find((row) => row.graduacao === selectedGrade) ?? payTables[0];
+  const normalHours = selectedPayTable?.valorHoraExtraNormal ? target / selectedPayTable.valorHoraExtraNormal : 0;
+  const majoradaHours = selectedPayTable?.valorHoraExtraMajorado ? target / selectedPayTable.valorHoraExtraMajorado : 0;
 
   return (
     <div className="grid gap-4">
       <Section title="Conversor de valor em horas extras">
-        <div className="grid gap-4 md:grid-cols-[minmax(220px,360px)_1fr] md:items-end">
+        <div className="grid gap-4 md:grid-cols-2 md:items-end">
           <Field label="Valor que deseja atingir (R$)">
             <input className={inputClass} type="number" min="0" step="0.01" value={targetText} onChange={(event) => setTargetText(event.target.value)} />
           </Field>
-          <p className="pb-2 text-sm text-slate-600">Informe o valor desejado para ver quantas horas extras normais ou majoradas correspondem a ele em cada graduação.</p>
+          <Field label="Posto ou graduação">
+            <select className={inputClass} value={selectedPayTable?.graduacao ?? ""} onChange={(event) => setSelectedGrade(event.target.value)}>
+              {payTables.map((row) => <option key={row.id} value={row.graduacao}>{row.graduacao}</option>)}
+            </select>
+          </Field>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Stat label="Valor desejado" value={currency.format(target)} tone="good" />
-          <Stat label="Conversão" value="Horas extras" />
+          <Stat label="Horas extras normais" value={`${hours.format(normalHours)}h`} tone="good" />
+          <Stat label="Horas extras majoradas" value={`${hours.format(majoradaHours)}h`} tone="good" />
         </div>
       </Section>
-
-      <Section title="Horas necessárias por graduação">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] border-collapse text-sm">
-            <thead>
-              <tr className="bg-slate-100 text-left text-xs uppercase text-slate-600">
-                <th className="p-2">Graduação</th>
-                <th className="p-2">Horas extras normais</th>
-                <th className="p-2">Horas extras majoradas</th>
-              </tr>
-            </thead>
-            <tbody>
-              {payTables.map((row) => (
-                <tr key={row.id} className="border-t border-slate-200">
-                  <td className="p-2 font-semibold">{row.graduacao}</td>
-                  <td className="p-2 font-semibold">{hours.format(row.valorHoraExtraNormal ? target / row.valorHoraExtraNormal : 0)}h</td>
-                  <td className="p-2 font-semibold">{hours.format(row.valorHoraExtraMajorado ? target / row.valorHoraExtraMajorado : 0)}h</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3 text-xs text-slate-500">As horas podem ser fracionadas e são exibidas com até duas casas decimais.</p>
-      </Section>
+      <p className="text-xs text-slate-500">Valor de referência: {currency.format(target)}. As horas podem ser fracionadas e são exibidas com até duas casas decimais.</p>
     </div>
   );
 }
