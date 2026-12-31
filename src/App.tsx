@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, ClipboardCheck, FileText, ListChecks, Menu, PlusCircle, Settings, Sparkles, Users } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardCheck, FileText, ListChecks, Menu, PlusCircle, Settings, Sparkles, Users, Calculator } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Dashboard } from "./pages/Dashboard";
 import { LaunchList } from "./pages/LaunchList";
@@ -10,11 +10,12 @@ import { Paycheck } from "./pages/Paycheck";
 import { DataManagement, SettingsPage, type AppTheme } from "./pages/Settings";
 import { Holidays } from "./pages/Holidays";
 import { People } from "./pages/People";
+import { ExtraValueCalculator } from "./pages/ExtraValueCalculator";
 import { useAppStore } from "./store/useAppStore";
 import { getMonthName } from "./utils/dateUtils";
 import { calculateMonthlyTotals } from "./utils/quotaUtils";
 
-type Tab = "pessoas" | "dashboard" | "lancamentos" | "novo" | "escala" | "calendario" | "relatorio" | "contracheque" | "config" | "feriados";
+type Tab = "pessoas" | "dashboard" | "lancamentos" | "novo" | "escala" | "calendario" | "relatorio" | "contracheque" | "conversor" | "config" | "feriados";
 const THEME_KEY = "controle-extras-bm:theme";
 
 function readTheme(): AppTheme {
@@ -35,6 +36,7 @@ const tabs: Array<{ id: Tab; label: string; icon: typeof BarChart3 }> = [
   { id: "calendario", label: "Calendario", icon: CalendarDays },
   { id: "relatorio", label: "WhatsApp", icon: FileText },
   { id: "contracheque", label: "Horas implantadas", icon: ClipboardCheck },
+  { id: "conversor", label: "Conversor de extras", icon: Calculator },
   { id: "config", label: "Configuracoes", icon: Settings },
   { id: "feriados", label: "Feriados", icon: CalendarDays },
 ];
@@ -58,6 +60,7 @@ function AppContent() {
     calendario: <CalendarMonth competencia={state.selectedMonth} items={state.lancamentos} feriados={state.feriados} valores={state.valores} activePessoaId={state.activePessoaId} activePessoa={activePessoa} onUpdate={store.updateLaunch} onAdd={store.addLaunches} onRemove={store.removeLaunch} />,
     relatorio: <Report state={state} totals={totals} />,
     contracheque: <Paycheck state={state} totals={totals} onSave={store.upsertPaycheck} />,
+    conversor: <ExtraValueCalculator payTables={state.payTables} />,
     config: <SettingsPage state={state} onValues={store.updateValues} onImport={store.importScale} theme={theme} onThemeChange={setAppTheme} showDataManagement={false} />,
     feriados: <Holidays feriados={state.feriados} onSave={store.upsertHoliday} onRemove={store.removeHoliday} />,
   }[tab];

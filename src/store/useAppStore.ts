@@ -37,6 +37,10 @@ function readState(): AppState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = { ...fallback, ...JSON.parse(raw) } as AppState;
+    const savedPayTables = parsed.payTables ?? [];
+    const payTables = DEFAULT_PAY_TABLES.map((row) =>
+      savedPayTables.find((saved) => saved.graduacao === row.graduacao) ?? row,
+    ).concat(savedPayTables.filter((saved) => !DEFAULT_PAY_TABLES.some((row) => row.graduacao === saved.graduacao)));
     const pessoas = parsed.pessoas?.length ? parsed.pessoas : DEFAULT_PESSOAS;
     const activePessoaId = parsed.activePessoaId ?? pessoas[0].id;
     const selectedYear = Number(parsed.selectedMonth.slice(0, 4));
@@ -44,12 +48,12 @@ function readState(): AppState {
       ...parsed,
       pessoas,
       activePessoaId,
-      payTables: parsed.payTables?.length ? parsed.payTables : DEFAULT_PAY_TABLES,
+      payTables,
       feriados: mergeAutomaticHolidays(parsed.feriados, [selectedYear - 1, selectedYear, selectedYear + 1]),
       lancamentos: syncLaunchValuesWithPeople(
         normalizeLaunches(parsed.lancamentos, pessoas[0]).map((item) => recalculateHelpCostClassification(item, parsed.feriados ?? [])),
         pessoas,
-        parsed.payTables?.length ? parsed.payTables : DEFAULT_PAY_TABLES,
+        payTables,
         parsed.valores,
       ),
     };

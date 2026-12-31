@@ -68,13 +68,15 @@ export function PayTablesView({ state }: { state: AppState }) {
   return (
     <Section title="Tabela de valores da planilha">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] border-collapse text-sm">
+        <table className="w-full min-w-[920px] border-collapse text-sm">
           <thead>
             <tr className="bg-slate-100 text-left text-xs uppercase text-slate-600">
               <th className="p-2">Graduacao</th>
               <th className="p-2">Normal/h</th>
+              <th className="p-2">Normal 12h</th>
               <th className="p-2">Normal 24h</th>
               <th className="p-2">Majorado/h</th>
+              <th className="p-2">Majorado 12h</th>
               <th className="p-2">Majorado 24h</th>
               <th className="p-2">CFSD</th>
               <th className="p-2">CFS</th>
@@ -86,8 +88,10 @@ export function PayTablesView({ state }: { state: AppState }) {
               <tr key={row.id} className="border-t border-slate-200">
                 <td className="p-2 font-semibold">{row.graduacao}</td>
                 <td className="p-2">R$ {row.valorHoraExtraNormal.toFixed(2)}</td>
+                <td className="p-2">R$ {row.valorExtraNormal12h.toFixed(2)}</td>
                 <td className="p-2">R$ {row.valorExtraNormal24h.toFixed(2)}</td>
                 <td className="p-2">R$ {row.valorHoraExtraMajorado.toFixed(2)}</td>
+                <td className="p-2">R$ {row.valorExtraMajorado12h.toFixed(2)}</td>
                 <td className="p-2">R$ {row.valorExtraMajorado24h.toFixed(2)}</td>
                 <td className="p-2">R$ {FIXED_CLASS_VALUES.CFSD.toFixed(2)}</td>
                 <td className="p-2">R$ {FIXED_CLASS_VALUES.CFS.toFixed(2)}</td>
